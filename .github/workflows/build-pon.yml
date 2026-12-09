@@ -41,8 +41,16 @@ jobs:
       # 与正式版（B26）/ 个人版（P26）一眼区分
       FW_BATCH: "O26"
     steps:
-      - name: 检出本仓库（配置与脚本）
+      - name: 检出本仓库（仅取 workflow 与同步脚本）
         uses: actions/checkout@v4
+
+      # 构建输入一律以上游 luxinxin0378-create 的 main 为准
+      - name: 同步上游构建输入
+        run: bash .github/scripts/sync-upstream.sh
+
+      # 必须排在同步之后 —— extra/prepare-pon.sh 此时才来自上游
+      - name: 加固 ddnsto 下载（HTTPS + 重试）
+        run: bash .github/scripts/patch-ddnsto.sh extra/prepare-pon.sh
 
       - name: 释放磁盘空间
         run: |

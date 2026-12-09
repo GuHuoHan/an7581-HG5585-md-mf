@@ -3,10 +3,12 @@ name: 构建 an7581 五机型固件
 on:
   push:
     branches: [main]
-    # 只有配置/脚本变更才重跑四机型；新增独立工作流不会打断正在进行的构建
+    # 构建输入（config/ extra/ scripts/）已改为每次编译时从上游拉取，
+    # 本仓库这两个目录的变更不再影响构建内容。
+    # 因此只监控 workflow 与同步脚本本身的变更。
     paths:
-      - 'config/**'
-      - 'scripts/**'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
   workflow_dispatch:
 
 permissions:
@@ -46,27 +48,20 @@ jobs:
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
     steps:
-      - name: 检出本仓库（配置与脚本）
+      - name: 检出本仓库（仅取 workflow 与同步脚本）
         uses: actions/checkout@v4
+
+      # 构建输入（config/ extra/ scripts/）一律以上游 luxinxin0378-create 的 main 为准，
+      # 本仓库只承担「编译通道 + Release 发布」。每次编译都拉一次上游最新版本，
+      # 不依赖本仓库的镜像是否同步。
+      - name: 同步上游构建输入
+        run: bash .github/scripts/sync-upstream.sh
 
       # 海外 runner 访问国内 koolcenter 偶发超时（2026-12-09 构建因此中断）。
       # 运行时加固：换 HTTPS 的 fw20 CDN 节点 + curl 重试 5 次，消除偶发失败。
+      # 必须排在「同步上游构建输入」之后 —— scripts/prepare.sh 此时才来自上游。
       - name: 加固 ddnsto 下载（HTTPS + 重试）
-        run: |
-          python3 - <<'PY'
-          p = "scripts/prepare.sh"
-          s = open(p, encoding="utf-8").read()
-          old_base = 'DDNSTO_BASE="http://fw.koolcenter.com/binary/ddnsto/openwrt"'
-          new_base = 'DDNSTO_BASE="https://fw20.koolcenter.com/binary/ddnsto/openwrt"'
-          old_curl = 'curl -fsSLk "$DDNSTO_BASE/$f" -o "$SRC/files/root/$fn"'
-          new_curl = 'curl -fsSLk --retry 5 --retry-delay 3 --connect-timeout 20 --max-time 180 "$DDNSTO_BASE/$f" -o "$SRC/files/root/$fn"'
-          if old_base not in s or old_curl not in s:
-            raise SystemExit("::error::ddnsto 加固补丁未匹配，prepare.sh 结构已变")
-          s = s.replace(old_base, new_base).replace(old_curl, new_curl)
-          open(p, "w", encoding="utf-8").write(s)
-          print("ddnsto 下载已加固：fw20 HTTPS + 5 次重试")
-          PY
-          grep -n 'DDNSTO_BASE' scripts/prepare.sh | head -3
+        run: bash .github/scripts/patch-ddnsto.sh scripts/prepare.sh
 
       - name: 释放磁盘空间
         run: |

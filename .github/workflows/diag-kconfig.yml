@@ -13,6 +13,9 @@ jobs:
       - name: 检出本仓库
         uses: actions/checkout@v4
 
+      - name: 同步上游构建输入
+        run: bash .github/scripts/sync-upstream.sh
+
       - name: 复现 prepare 前半段（校验失败不阻塞）
         run: |
           bash extra/prepare-personal.sh xg-040g-md nokia_xg-040g-md-ubi an7581 || true
