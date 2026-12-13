@@ -73,7 +73,9 @@ echo "固件名: ${FWNAME}.itb"
   echo "Profile:  $PROFILE"
   echo "子目标:   airoha/$SUBTARGET"
   echo "原始产物: $(basename "$MAIN")"
-  echo "源码:     $(git -C "$SRC" log -1 --format='pbs05/ponwrt %h %cd' --date=short 2>/dev/null || echo pbs05/ponwrt)"
+  SRC_URL=$(git -C "$SRC" config --get remote.origin.url 2>/dev/null | sed -E 's#^https://github.com/##; s#^git@github.com:##; s#\.git$##')
+  [ -n "$SRC_URL" ] || SRC_URL="unknown"
+  echo "源码:     $(git -C "$SRC" log -1 --format="$SRC_URL %h %cd" --date=short 2>/dev/null || echo "$SRC_URL")"
   echo "构建:     GitHub Actions run ${GITHUB_RUN_NUMBER:-local}"
 } > "$OUT/${FWNAME}-BUILD-INFO.txt"
 # 只保留统一命名后的固件与构建信息，避免旧名产物混进 Release
