@@ -28,11 +28,23 @@ endg(){ echo "::endgroup::"; }
 # ---------------------------------------------------------------
 # 1) 主源码
 # ---------------------------------------------------------------
-# 2026-12-10：切到 qwe-qaq/ponwrt。该 fork 在 pbs05 基线上加入 AN7581 + MT7916
-# 的 WED/NPU 硬件加速（内核 990-02 补丁、mt76 130~141、DTS 与 NPU 固件）。
-# HG5585F 板载 MT7916D，seed.config 需打开 WiFi 包才能真正启用加速。
-group "克隆 qwe-qaq/ponwrt（含 MT7916 WED/NPU 硬件加速）"
-git clone --depth 1 https://github.com/qwe-qaq/ponwrt.git "$SRC"
+# 2026-12-13：按机型选源码。带 MT7916 WiFi 的机型用 qwe fork（WED/NPU 加速）；
+# 无 WiFi 的 xg-040g-md / xg-040g-mf 用回 pbs05 原版源码，恢复到移植前状态，
+# 避免被 qwe 的全局 CMA/WED 改动影响启动。
+case "$MODEL" in
+  hg5585f-ct|hg5585f-cu|h3c_hm2004-du)
+    SRC_REPO="https://github.com/qwe-qaq/ponwrt.git"
+    SRC_LABEL="qwe-qaq/ponwrt（含 MT7916 WED/NPU 硬件加速）"
+    ;;
+  xg-040g-md|xg-040g-mf)
+    SRC_REPO="https://github.com/pbs05/ponwrt.git"
+    SRC_LABEL="pbs05/ponwrt（无 WiFi，恢复移植前源码）"
+    ;;
+  *)
+    echo "::error::未定义源码来源的机型: $MODEL"; exit 1 ;;
+esac
+group "克隆 $SRC_LABEL"
+git clone --depth 1 "$SRC_REPO" "$SRC"
 cd "$SRC"
 
 # 出厂默认 LAN IP 写进配置生成器（不使用 uci-defaults）：
