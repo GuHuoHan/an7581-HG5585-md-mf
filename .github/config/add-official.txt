@@ -60,3 +60,6 @@ CONFIG_PACKAGE_e2fsprogs=y
 CONFIG_PACKAGE_dosfstools=y
 CONFIG_PACKAGE_exfatprogs=y
 CONFIG_PACKAGE_ntfs-3g=y
+
+# ---- 2026-12-16：网页版磁盘管理（LuCI 可视化分区/格式化/挂载，配合上面的 mkfs 工具）----
+CONFIG_PACKAGE_luci-app-diskman=y
