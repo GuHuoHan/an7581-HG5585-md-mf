@@ -59,6 +59,45 @@ grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
   echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
 echo "config_generate 出厂 LAN IP → 192.168.2.1"
 
+
+# ---------------------------------------------------------------
+# 1.1) 2026-12-15：HG5585F-CT 补回 LAN1~4 网口灯绑定
+#   上游 01_leds 对 CT 注释 "No GE port LED on this panel"，未绑网口灯；
+#   但 CT/CU 共用同一份 DTS（blue:lan-1~4 定义在 GPIO43~46，接线相同），
+#   只是颜色不同。这里按 CU 的方式补绑，让插网线时对应网口灯亮起。
+#   仅对 CT 生效；CU 上游已绑，md/mf/h3c 不涉及。
+# ---------------------------------------------------------------
+if [ "$MODEL" = "hg5585f-ct" ]; then
+  LEDS="$SRC/target/linux/airoha/an7581/base-files/etc/board.d/01_leds"
+  if [ -f "$LEDS" ]; then
+    python3 - "$LEDS" <<'PYEOF'
+import sys
+p = sys.argv[1]
+with open(p, encoding="utf-8") as f:
+    s = f.read()
+anchor = 'fiberhome,hg5585f-ct)\n\t# No GE port or USB3.0 LED on this panel.'
+lines = []
+for i in range(1, 5):
+    lines.append('\tucidef_set_led_netdev "lan%d" "lan%d" "blue:lan-%d" "lan%d" "link tx rx"' % (i, i, i, i))
+addition = 'fiberhome,hg5585f-ct)\n\t# 2026-12-15: bind LAN1~4 panel LEDs (same DTS wiring as CU)\n' + '\n'.join(lines)
+if s.count(anchor) == 1:
+    s = s.replace(anchor, addition)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(s)
+    print("CT LAN LED binding patched")
+elif 'ucidef_set_led_netdev "lan1" "lan1" "blue:lan-1"' in s:
+    print("CT LAN LED binding already present, skip")
+else:
+    print("::error::CT 01_leds patch target not found")
+    sys.exit(1)
+PYEOF
+    grep -q 'ucidef_set_led_netdev "lan1" "lan1" "blue:lan-1"' "$LEDS" || {
+      echo "::error::CT LAN LED 补丁校验失败"; exit 1; }
+  else
+    echo "::warning::未找到 $LEDS，跳过 CT 网口灯补丁"
+  fi
+fi
+
 # 编译缓存：dl（源码包）与 ccache（目标文件）放在源码树之外，
 # 由 GitHub Actions cache 在构建之间复用。软链给 make 用。
 # git clone 出来的目录里没有 dl/.ccache，软链不会覆盖已有内容。
