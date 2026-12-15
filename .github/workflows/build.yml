@@ -184,4 +184,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "正式版 md/mf $(date +%Y%m%d-%H%M)" \
-            --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；组网：Tailscale + EasyTier；去广告：AdBlock-Fast + SmartDNS；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；网络共享：Samba4 + MiniDLNA + USB 存储驱动 + 硬盘休眠；已剔除 AdGuard Home 与 udpxy；固件批次 B26。" || true
+            --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；组网：Tailscale + EasyTier；去广告：AdBlock-Fast + SmartDNS；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；网络共享：Samba4 + MiniDLNA + USB 存储驱动 + 硬盘休眠 + USB 打印机(p910nd)；已剔除 AdGuard Home 与 udpxy；固件批次 B26。" || true
