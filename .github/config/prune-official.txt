@@ -1,0 +1,13 @@
+# 正式版要剔除的插件（从上到下游同步的 config/seed.config 里删掉对应 CONFIG_PACKAGE_* 开关）
+# 每行一个包名，# 开头为注释。改完提交即可，下次编译自动生效。
+# 2026-12-16：用户要求去掉 AdGuard Home 与 udpxy
+
+# AdGuard Home 全屋去广告 DNS
+adguardhome
+luci-app-adguardhome
+luci-i18n-adguardhome-zh-cn
+
+# udpxy IPTV 组播转单播
+udpxy
+luci-app-udpxy
+luci-i18n-udpxy-zh-cn

@@ -30,21 +30,12 @@ jobs:
       fail-fast: false          # 一个机型失败不影响其他继续产出
       matrix:
         include:
-          - model: hg5585f-ct
-            profile: fiberhome_hg5585f-ct
-            subtarget: an7581
           - model: xg-040g-md
             profile: nokia_xg-040g-md-ubi
-            subtarget: an7581
-          - model: hg5585f-cu
-            profile: fiberhome_hg5585f-cu
             subtarget: an7581
           - model: xg-040g-mf
             profile: nokia_xg-040g-mf-ubi
             subtarget: an7583
-          - model: h3c_hm2004-du
-            profile: h3c_hm2004-du
-            subtarget: an7581
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
     steps:
@@ -56,6 +47,10 @@ jobs:
       # 不依赖本仓库的镜像是否同步。
       - name: 同步上游构建输入
         run: bash .github/scripts/sync-upstream.sh
+
+      # 按用户清单剔除不需要的插件开关（必须在同步之后，seed.config 此时才是上游最新版）
+      - name: 精简正式版插件
+        run: bash .github/scripts/prune-official.sh
 
       # 注：ddnsto 的 HTTPS(fw20)+重试已由上游内联进 scripts/prepare.sh（c395a3f），
       #     正式版不再需要运行时补丁。个人版 extra/prepare-personal.sh 上游尚未修，
@@ -170,7 +165,7 @@ jobs:
     if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     steps:
-      - name: 下载四个机型的固件
+      - name: 下载两个机型的固件
         uses: actions/download-artifact@v4
         with:
           pattern: firmware-*
@@ -187,5 +182,5 @@ jobs:
           TAG="fw-$(date +%Y%m%d-%H%M%S)-${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "正式版四机型 $(date +%Y%m%d-%H%M)" \
-            --notes "机型：hg5585f-ct / hg5585f-cu / xg-040g-md（AN7581），xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；短信转发器 + 调优（BBR/RPS/代理调优）+ htop；固件批次 B26。" || true
+            --title "正式版 md/mf $(date +%Y%m%d-%H%M)" \
+            --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；已剔除 AdGuard Home 与 udpxy；固件批次 B26。" || true
