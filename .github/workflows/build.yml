@@ -121,10 +121,6 @@ jobs:
       - name: 修复微信推送主机提示 API
         run: bash .github/scripts/patch-wechatpush-hosts.sh
 
-      # 修复首次开机 SSH 显示开启但连不上（host key 时序/熵不足致 dropbear 未监听），向 files/ 注入 uci-defaults
-      - name: 注入首次开机 SSH 修复
-        run: bash .github/scripts/patch-fix-dropbear.sh
-
       - name: 下载并编译
         run: bash scripts/build.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
