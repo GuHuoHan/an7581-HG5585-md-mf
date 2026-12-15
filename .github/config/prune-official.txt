@@ -11,3 +11,15 @@ luci-i18n-adguardhome-zh-cn
 udpxy
 luci-app-udpxy
 luci-i18n-udpxy-zh-cn
+
+# 2026-12-16：用户要求去掉 QModem（4G/5G 模组上网 + 短信转发整条链）
+luci-app-qmodem-next
+qmodem
+qmodem_INCLUDE_ADD_MTK_T7XX_SUPPORT
+sms-forwarder-next
+usb-modeswitch
+kmod-usb-net-qmi-wwan
+chat
+comgt
+kmod-usb-serial-sierrawireless
+kmod-mtk-t7xx

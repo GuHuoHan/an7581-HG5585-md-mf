@@ -2,6 +2,12 @@
 # 每行一个完整的 CONFIG_PACKAGE_xxx=y，# 开头为注释。提交后下次编译自动生效。
 # 2026-12-16：用户要求装 Samba4 + MiniDLNA，并补 USB 存储驱动
 
+# ---- USB 3.0 主机控制器（去掉 QModem 后它不再隐式带出，必须显式开）----
+# kmod-usb3 是非隐藏顶层包，自带 +TARGET_airoha_an7581:kmod-usb-xhci-mtk 依赖，
+# 会自动拉起 xhci-hcd + xhci-mtk + usb-storage。md(an7581) 靠它才有 USB3；
+# mf(an7583) 虽已内联进内核，开这个也无害（依赖已满足时不重复编译）。
+CONFIG_PACKAGE_kmod-usb3=y
+
 # ---- USB 存储驱动（认硬盘/U盘的前提，缺了插盘也没反应）----
 CONFIG_PACKAGE_kmod-usb-storage=y
 CONFIG_PACKAGE_kmod-usb-storage-uas=y
