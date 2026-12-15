@@ -1,14 +1,7 @@
-name: 构建 an7581 五机型固件
+name: 构建正式版 md / mf 固件
 
+# 纯手动触发：只有用户明确要求时才编译，改 workflow / 同步源码都不会自动开跑
 on:
-  push:
-    branches: [main]
-    # 构建输入（config/ extra/ scripts/）已改为每次编译时从上游拉取，
-    # 本仓库这两个目录的变更不再影响构建内容。
-    # 因此只监控 workflow 与同步脚本本身的变更。
-    paths:
-      - '.github/workflows/**'
-      - '.github/scripts/**'
   workflow_dispatch:
 
 permissions:
