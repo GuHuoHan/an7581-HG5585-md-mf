@@ -23,3 +23,10 @@ chat
 comgt
 kmod-usb-serial-sierrawireless
 kmod-mtk-t7xx
+
+# 2026-12-16：体检方案1 —— 保留 NPU 硬件流卸载，去掉 SQM
+# 官方已知互斥：flow_offloading_hw=1（HFO）会绕过内核 qdisc，令 SQM 队列规则失效；
+# 本机型 PON+NPU 定位，硬件加速价值大于 SQM，故删整个 SQM 栈
+sqm-scripts
+luci-app-sqm
+luci-i18n-sqm-zh-cn
