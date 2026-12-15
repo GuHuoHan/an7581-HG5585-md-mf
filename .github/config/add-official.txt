@@ -53,3 +53,10 @@ CONFIG_PACKAGE_gawk=y
 CONFIG_PACKAGE_grep=y
 CONFIG_PACKAGE_sed=y
 CONFIG_PACKAGE_coreutils-sort=y
+
+# ---- 2026-12-16：磁盘格式化工具（e2fsprogs=ext4 / dosfstools=vfat / exfatprogs=exfat / ntfs-3g=ntfs）----
+# 只装命令行工具，不加 diskman 网页界面（用户选择 SSH 操作）
+CONFIG_PACKAGE_e2fsprogs=y
+CONFIG_PACKAGE_dosfstools=y
+CONFIG_PACKAGE_exfatprogs=y
+CONFIG_PACKAGE_ntfs-3g=y
