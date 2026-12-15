@@ -51,18 +51,15 @@ jobs:
       - name: 检出本仓库（仅取 workflow 与同步脚本）
         uses: actions/checkout@v4
 
-      # 构建输入（config/ extra/ scripts/）一律以上游 luxinxin0378-create 的 main 为准，
+# 构建输入（config/ extra/ scripts/）一律以上游 luxinxin0378-create 的 main 为准，
       # 本仓库只承担「编译通道 + Release 发布」。每次编译都拉一次上游最新版本，
       # 不依赖本仓库的镜像是否同步。
       - name: 同步上游构建输入
         run: bash .github/scripts/sync-upstream.sh
 
-      # 海外 runner 访问国内 koolcenter 偶发超时（2026-12-09 构建因此中断）。
-      # 运行时加固：换 HTTPS 的 fw20 CDN 节点 + curl 重试 5 次，消除偶发失败。
-      # 必须排在「同步上游构建输入」之后 —— scripts/prepare.sh 此时才来自上游。
-      - name: 加固 ddnsto 下载（HTTPS + 重试）
-        run: bash .github/scripts/patch-ddnsto.sh scripts/prepare.sh
-
+      # 注：ddnsto 的 HTTPS(fw20)+重试已由上游内联进 scripts/prepare.sh（c395a3f），
+      #     正式版不再需要运行时补丁。个人版 extra/prepare-personal.sh 上游尚未修，
+      #     其 workflow 仍保留 patch-ddnsto.sh 加固步骤。
       - name: 释放磁盘空间
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL

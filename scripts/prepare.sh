@@ -59,12 +59,68 @@ grep -q 'ipaddr:-"192.168.2.1"' "$CG" || {
   echo "::error::config_generate 默认 LAN IP patch 失败"; exit 1; }
 echo "config_generate 出厂 LAN IP → 192.168.2.1"
 
+
+# ---------------------------------------------------------------
+# 1.1) 2026-12-15：HG5585F-CT 补回 LAN1~4 网口灯绑定
+#   上游 01_leds 对 CT 注释 "No GE port LED on this panel"，未绑网口灯；
+#   但 CT/CU 共用同一份 DTS（blue:lan-1~4 定义在 GPIO43~46，接线相同），
+#   只是颜色不同。这里按 CU 的方式补绑，让插网线时对应网口灯亮起。
+#   仅对 CT 生效；CU 上游已绑，md/mf/h3c 不涉及。
+# ---------------------------------------------------------------
+if [ "$MODEL" = "hg5585f-ct" ]; then
+  LEDS="$SRC/target/linux/airoha/an7581/base-files/etc/board.d/01_leds"
+  if [ -f "$LEDS" ]; then
+    python3 - "$LEDS" <<'PYEOF'
+import sys
+p = sys.argv[1]
+with open(p, encoding="utf-8") as f:
+    s = f.read()
+anchor = 'fiberhome,hg5585f-ct)\n\t# No GE port or USB3.0 LED on this panel.'
+lines = []
+for i in range(1, 5):
+    lines.append('\tucidef_set_led_netdev "lan%d" "lan%d" "blue:lan-%d" "lan%d" "link tx rx"' % (i, i, i, i))
+addition = 'fiberhome,hg5585f-ct)\n\t# 2026-12-15: bind LAN1~4 panel LEDs (same DTS wiring as CU)\n' + '\n'.join(lines)
+if s.count(anchor) == 1:
+    s = s.replace(anchor, addition)
+    with open(p, "w", encoding="utf-8") as f:
+        f.write(s)
+    print("CT LAN LED binding patched")
+elif 'ucidef_set_led_netdev "lan1" "lan1" "blue:lan-1"' in s:
+    print("CT LAN LED binding already present, skip")
+else:
+    print("::error::CT 01_leds patch target not found")
+    sys.exit(1)
+PYEOF
+    grep -q 'ucidef_set_led_netdev "lan1" "lan1" "blue:lan-1"' "$LEDS" || {
+      echo "::error::CT LAN LED 补丁校验失败"; exit 1; }
+  else
+    echo "::warning::未找到 $LEDS，跳过 CT 网口灯补丁"
+  fi
+fi
+
 # 编译缓存：dl（源码包）与 ccache（目标文件）放在源码树之外，
 # 由 GitHub Actions cache 在构建之间复用。软链给 make 用。
 # git clone 出来的目录里没有 dl/.ccache，软链不会覆盖已有内容。
 mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
 [ -e "$SRC/dl" ] || ln -s "$REPO/cache/dl" "$SRC/dl"
 [ -e "$SRC/.ccache" ] || ln -s "$REPO/cache/ccache" "$SRC/.ccache"
+
+# 2026-12-15：WiFi 机型（qwe fork）强制重新下载 mt76 源码包。
+# qwe 的 mt76 来自 Sirherobrine23/mt76（带 NPU/WED 补丁，MODPARAMS 含 npu_enable=1），
+# 而 pbs05 用 openwrt/mt76。dl 缓存里若留着旧版 mt76 源码包，make download 会直接
+# 命中旧包，导致编出来的 mt7915e 缺 npu_enable 参数、wed_enable 默认 N（实测现象）。
+# 清掉 dl 里所有 mt76-* 源码包即可强制重下 qwe 版；仅影响 WiFi 机型，md/mf 用 pbs05 不受影响。
+if [ "$MODEL" != "xg-040g-md" ] && [ "$MODEL" != "xg-040g-mf" ]; then
+  shopt -s nullglob
+  MT76_DL=( "$REPO/cache/dl"/mt76-* )
+  if [ "${#MT76_DL[@]}" -gt 0 ]; then
+    echo "清理 dl 中旧 mt76 源码包: ${MT76_DL[*]##*/}"
+    rm -rf "${MT76_DL[@]}"
+  fi
+  shopt -u nullglob
+else
+  echo "xg-040g-md/mf 使用 pbs05 源码，保留 dl 中现状的 mt76 包"
+fi
 
 # 注意：不要改内核 config-6.18 的 CONFIG_WLAN。
 # OpenWrt 的无线栈走 package/kernel/mac80211（backports-7.2 独立源码树），
@@ -122,22 +178,43 @@ endg
 
 # ---------------------------------------------------------------
 # 2.5b) ddnsto 内网穿透（koolcenter 官方闭源 ipk，中文界面）
-#       闭源预编译包无法走 buildroot feeds，构建时下载进 files/，
-#       首次开机由 uci-defaults 执行 opkg 离线安装并注册自启
+#       2026-12-15 修复：固件是 CONFIG_USE_APK=y 编译的（没有 opkg 命令），
+#       原来「把 ipk 放 /root + 开机 opkg install」整条链路都跑不通，
+#       三个 ipk 从没装上 → LuCI 里看不到 DDNSTO 菜单。
+#       现改为：构建时把三个 ipk 直接解包进 files/ overlay（编入 rootfs），
+#       不依赖任何包管理器。包自带的 etc/uci-defaults/ddnsto 会在首启执行
+#       /etc/init.d/ddnsto enable 注册自启。
 # ---------------------------------------------------------------
-group "下载 ddnsto 离线包"
-DDNSTO_BASE="http://fw.koolcenter.com/binary/ddnsto/openwrt"
-mkdir -p "$SRC/files/root"
-for f in standard/4.2.8/ddnsto_aarch64.ipk luci-app-ddnsto.ipk luci-i18n-ddnsto-zh-cn.ipk; do
+group "下载并解包 ddnsto 到 rootfs"
+# 2026-12-15：base 直接用 HTTPS 的 fw20 CDN（原来靠 build.yml 的运行时补丁换，已内联到此处，
+# 避免两处补丁耦合；curl 已带 --retry 重试，海外 runner 偶发超时也能扛住）
+DDNSTO_BASE="https://fw20.koolcenter.com/binary/ddnsto/openwrt"
+DDNSTO_TMP="$(mktemp -d)"
+trap 'rm -rf "$DDNSTO_TMP"' EXIT
+mkdir -p "$SRC/files"
+for f in standard/4.2.9/ddnsto_aarch64.ipk luci-app-ddnsto.ipk luci-i18n-ddnsto-zh-cn.ipk; do
   fn="$(basename "$f")"
-  curl -fsSLk "$DDNSTO_BASE/$f" -o "$SRC/files/root/$fn" || { echo "::error::ddnsto 下载失败: $fn"; exit 1; }
-  [ -s "$SRC/files/root/$fn" ] || { echo "::error::ddnsto 包为空: $fn"; exit 1; }
+  curl -fsSLk --retry 5 --retry-delay 3 --connect-timeout 20 --max-time 180 \
+    "$DDNSTO_BASE/$f" -o "$DDNSTO_TMP/$fn" || { echo "::error::ddnsto 下载失败: $fn"; exit 1; }
+  [ -s "$DDNSTO_TMP/$fn" ] || { echo "::error::ddnsto 包为空: $fn"; exit 1; }
 done
-for f in ddnsto_aarch64.ipk luci-app-ddnsto.ipk luci-i18n-ddnsto-zh-cn.ipk; do
-  test -s "$SRC/files/root/$f" || { echo "::error::ddnsto 包缺失: $f"; exit 1; }
+# 逐个解包：ipk 是 gzip 包着 control.tar.gz + data.tar.gz，里面 data.tar.gz 才是文件本体
+for fn in ddnsto_aarch64.ipk luci-app-ddnsto.ipk luci-i18n-ddnsto-zh-cn.ipk; do
+  mkdir -p "$DDNSTO_TMP/$fn.d"
+  tar -xzf "$DDNSTO_TMP/$fn" -C "$DDNSTO_TMP/$fn.d" || { echo "::error::ddnsto 外层解包失败: $fn"; exit 1; }
+  test -f "$DDNSTO_TMP/$fn.d/data.tar.gz" || { echo "::error::ddnsto 缺 data.tar.gz: $fn"; exit 1; }
+  tar -xzf "$DDNSTO_TMP/$fn.d/data.tar.gz" -C "$SRC/files" || { echo "::error::ddnsto data.tar.gz 展开失败: $fn"; exit 1; }
 done
-ls -lh "$SRC/files/root/" | grep ipk
-echo "ddnsto 三个离线包就绪（客户端 4.2.8 + LuCI 界面 + 中文包）"
+# 可执行权限（解包一般保留，这里兜底）
+chmod 0755 "$SRC/files/etc/init.d/ddnsto" "$SRC/files/usr/sbin/ddnstod" 2>/dev/null || true
+chmod 0755 "$SRC/files/etc/uci-defaults/ddnsto" "$SRC/files/etc/uci-defaults/50_luci-ddnsto" \
+           "$SRC/files/etc/uci-defaults/luci-i18n-ddnsto-zh-cn" 2>/dev/null || true
+# 校验关键文件都进 files 了
+for p in etc/init.d/ddnsto usr/sbin/ddnstod usr/lib/lua/luci/controller/ddnsto.lua \
+         etc/config/ddnsto www/luci-static/ddnsto/index.js; do
+  test -e "$SRC/files/$p" || { echo "::error::ddnsto 解包结果缺文件: $p"; exit 1; }
+done
+echo "ddnsto 已解包进 rootfs：客户端 4.2.9 + LuCI 界面(Lua) + 中文包"
 endg
 
 # ---------------------------------------------------------------
@@ -708,25 +785,13 @@ esac
 #     （files/etc/config/luci，首启即终态）；Argon 包自带 30- 迁移脚本
 #     的写入值与静态文件一致（mediaurlbase=argon），即使后 commit 也幂等，
 #     原 99-lang-theme / 30_luci-theme-argon 两个脚本删除，race 根除。
-# 3.5 远程访问：ddnsto 内网穿透（首次开机离线安装三件套并注册自启）
-cat > "$OVL/etc/uci-defaults/99-ddnsto" <<'TS'
-#!/bin/sh
-# 首次开机安装 ddnsto 离线包（闭源预编译 ipk 无法走 buildroot feeds）
-# 安装顺序：主程序 → LuCI 界面 → 中文语言包，然后注册开机自启
-opkg install /root/ddnsto_aarch64.ipk 2>/dev/null
-opkg install /root/luci-app-ddnsto.ipk 2>/dev/null
-opkg install /root/luci-i18n-ddnsto-zh-cn.ipk 2>/dev/null
-if command -v ddnsto >/dev/null 2>&1; then
-  /etc/init.d/ddnsto enable 2>/dev/null || true
-  rm -f /root/ddnsto_aarch64.ipk /root/luci-app-ddnsto.ipk /root/luci-i18n-ddnsto-zh-cn.ipk
-else
-  logger -t ddnsto "离线安装失败，ipk 保留在 /root/ 供手动排查"
-fi
-exit 0
-TS
-
-chmod +x "$OVL/etc/uci-defaults/"*
+# 3.5 远程访问：ddnsto 已改为构建时直接解包进 files/（见 2.5b 段），
+#     包自带的 /etc/uci-defaults/ddnsto 会在首启执行 /etc/init.d/ddnsto enable，
+#     不再需要 opkg 首启安装（固件是 apk 版，opkg 命令不存在）。
+#     uci-defaults 下的脚本必须可执行，首启才会被 /etc/init.d/boot 执行。
+chmod +x "$OVL/etc/uci-defaults/"* 2>/dev/null || true
 endg
+
 
 # ---------------------------------------------------------------
 # 4) OpenClash 内置核心：Mihomo aarch64 静态二进制
