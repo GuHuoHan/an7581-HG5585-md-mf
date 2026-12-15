@@ -1,0 +1,20 @@
+# 正式版要新增的包开关（同步+精简之后追加到 config/seed.config）
+# 每行一个完整的 CONFIG_PACKAGE_xxx=y，# 开头为注释。提交后下次编译自动生效。
+# 2026-12-16：用户要求装 Samba4 + MiniDLNA，并补 USB 存储驱动
+
+# ---- USB 存储驱动（认硬盘/U盘的前提，缺了插盘也没反应）----
+CONFIG_PACKAGE_kmod-usb-storage=y
+CONFIG_PACKAGE_kmod-usb-storage-uas=y
+CONFIG_PACKAGE_block-mount=y
+CONFIG_PACKAGE_kmod-fs-ext4=y
+CONFIG_PACKAGE_kmod-fs-ntfs3=y
+CONFIG_PACKAGE_kmod-fs-exfat=y
+CONFIG_PACKAGE_kmod-fs-vfat=y
+
+# ---- Samba4 文件共享（Windows 网上邻居）----
+CONFIG_PACKAGE_luci-app-samba4=y
+CONFIG_PACKAGE_samba4=y
+
+# ---- MiniDLNA 媒体共享（手机/电视/车机点播）----
+CONFIG_PACKAGE_luci-app-minidlna=y
+CONFIG_PACKAGE_minidlna=y

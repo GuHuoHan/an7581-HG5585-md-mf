@@ -45,6 +45,10 @@ jobs:
       - name: 精简正式版插件
         run: bash .github/scripts/prune-official.sh
 
+      # 追加用户要新增的包（Samba4 / MiniDLNA / USB 存储驱动），幂等
+      - name: 新增正式版插件
+        run: bash .github/scripts/add-official.sh
+
       # 注：ddnsto 的 HTTPS(fw20)+重试已由上游内联进 scripts/prepare.sh（c395a3f），
       #     正式版不再需要运行时补丁。个人版 extra/prepare-personal.sh 上游尚未修，
       #     其 workflow 仍保留 patch-ddnsto.sh 加固步骤。
@@ -176,4 +180,4 @@ jobs:
           gh release create "$TAG" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "正式版 md/mf $(date +%Y%m%d-%H%M)" \
-            --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；已剔除 AdGuard Home 与 udpxy；固件批次 B26。" || true
+            --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；网络共享：Samba4 + MiniDLNA + USB 存储驱动（ext4/ntfs3/exfat/vfat）；已剔除 AdGuard Home 与 udpxy；固件批次 B26。" || true
