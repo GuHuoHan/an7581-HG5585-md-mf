@@ -186,7 +186,9 @@ endg
 #       /etc/init.d/ddnsto enable 注册自启。
 # ---------------------------------------------------------------
 group "下载并解包 ddnsto 到 rootfs"
-DDNSTO_BASE="http://fw.koolcenter.com/binary/ddnsto/openwrt"
+# 2026-12-15：base 直接用 HTTPS 的 fw20 CDN（原来靠 build.yml 的运行时补丁换，已内联到此处，
+# 避免两处补丁耦合；curl 已带 --retry 重试，海外 runner 偶发超时也能扛住）
+DDNSTO_BASE="https://fw20.koolcenter.com/binary/ddnsto/openwrt"
 DDNSTO_TMP="$(mktemp -d)"
 trap 'rm -rf "$DDNSTO_TMP"' EXIT
 mkdir -p "$SRC/files"
