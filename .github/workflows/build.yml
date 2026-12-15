@@ -53,6 +53,10 @@ jobs:
       - name: 注入 EasyTier feed 源
         run: bash .github/scripts/patch-easytier-feed.sh
 
+      # 正式版按用户要求保留 Tailscale；上游 prepare.sh 有「Tailscale 由 ddnsto 取代」的反向断言会 exit 1，需禁用（幂等）
+      - name: 允许 Tailscale（禁用上游反向断言）
+        run: bash .github/scripts/patch-allow-tailscale.sh
+
       # 注：ddnsto 的 HTTPS(fw20)+重试已由上游内联进 scripts/prepare.sh（c395a3f），
       #     正式版不再需要运行时补丁。个人版 extra/prepare-personal.sh 上游尚未修，
       #     其 workflow 仍保留 patch-ddnsto.sh 加固步骤。
