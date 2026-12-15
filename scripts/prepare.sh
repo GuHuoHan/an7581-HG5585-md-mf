@@ -105,6 +105,23 @@ mkdir -p "$REPO/cache/dl" "$REPO/cache/ccache"
 [ -e "$SRC/dl" ] || ln -s "$REPO/cache/dl" "$SRC/dl"
 [ -e "$SRC/.ccache" ] || ln -s "$REPO/cache/ccache" "$SRC/.ccache"
 
+# 2026-12-15：WiFi 机型（qwe fork）强制重新下载 mt76 源码包。
+# qwe 的 mt76 来自 Sirherobrine23/mt76（带 NPU/WED 补丁，MODPARAMS 含 npu_enable=1），
+# 而 pbs05 用 openwrt/mt76。dl 缓存里若留着旧版 mt76 源码包，make download 会直接
+# 命中旧包，导致编出来的 mt7915e 缺 npu_enable 参数、wed_enable 默认 N（实测现象）。
+# 清掉 dl 里所有 mt76-* 源码包即可强制重下 qwe 版；仅影响 WiFi 机型，md/mf 用 pbs05 不受影响。
+if [ "$MODEL" != "xg-040g-md" ] && [ "$MODEL" != "xg-040g-mf" ]; then
+  shopt -s nullglob
+  MT76_DL=( "$REPO/cache/dl"/mt76-* )
+  if [ "${#MT76_DL[@]}" -gt 0 ]; then
+    echo "清理 dl 中旧 mt76 源码包: ${MT76_DL[*]##*/}"
+    rm -rf "${MT76_DL[@]}"
+  fi
+  shopt -u nullglob
+else
+  echo "xg-040g-md/mf 使用 pbs05 源码，保留 dl 中现状的 mt76 包"
+fi
+
 # 注意：不要改内核 config-6.18 的 CONFIG_WLAN。
 # OpenWrt 的无线栈走 package/kernel/mac80211（backports-7.2 独立源码树），
 # cfg80211 / mac80211 / mt76 / rtw88 / ath9k 全部 out-of-tree 编译，
