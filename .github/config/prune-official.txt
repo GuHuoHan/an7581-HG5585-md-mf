@@ -30,3 +30,8 @@ kmod-mtk-t7xx
 sqm-scripts
 luci-app-sqm
 luci-i18n-sqm-zh-cn
+
+# 2026-12-16：用户要求移除微信推送插件（页面 TypeError 反复修复无效，且不再需要）
+# 上游 seed 自带这两个开关；连同严格校验列表由 prune-official.sh 自动清理
+luci-app-wechatpush
+luci-i18n-wechatpush-zh-cn
