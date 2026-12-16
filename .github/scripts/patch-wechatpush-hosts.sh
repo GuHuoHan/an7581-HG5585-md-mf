@@ -11,12 +11,20 @@
 set -euo pipefail
 
 WORKSPACE="${GITHUB_WORKSPACE:-$PWD}"
-F="$WORKSPACE/feeds/luci/applications/luci-app-wechatpush/htdocs/luci-static/resources/view/wechatpush/config.js"
-
-if [ ! -f "$F" ]; then
-  echo "::warning::未找到 wechatpush config.js（feeds 路径或包名可能已变），跳过"
-  exit 0
+# 注意：prepare.sh 把主源码克隆到 $WORKSPACE/ponwrt，feeds 在该目录内；
+# 旧版脚本只找 $WORKSPACE/feeds/...，实际永远找不到，导致补丁静默跳过。
+# 按优先级探测两种布局，找不到就直接失败，避免再次发布未修复的固件。
+F=""
+for candidate in \
+  "$WORKSPACE/ponwrt/feeds/luci/applications/luci-app-wechatpush/htdocs/luci-static/resources/view/wechatpush/config.js" \
+  "$WORKSPACE/feeds/luci/applications/luci-app-wechatpush/htdocs/luci-static/resources/view/wechatpush/config.js"; do
+  [ -f "$candidate" ] && { F="$candidate"; break; }
+done
+if [ -z "$F" ]; then
+  echo "::error::未找到 wechatpush config.js — feeds 路径或包名已变，请人工核对"
+  exit 1
 fi
+echo "wechatpush config.js: $F"
 if grep -q 'network.getHostHints()' "$F"; then
   echo "::notice::wechatpush 已使用 network.getHostHints()，跳过"
   exit 0
