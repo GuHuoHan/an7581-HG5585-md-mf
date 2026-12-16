@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 给 SmartDNS 预置大量加密上游 DNS 服务器（DoT + DoH + DoQ）。
+# 给 SmartDNS 预置大量上游 DNS 服务器（DoT + DoH + DoQ + 国内传统 UDP）。
 # 说明：
 #   - 包默认 /etc/config/smartdns 只有 `config smartdns` enabled=0，无任何上游；
 #   - 本脚本写入 files/etc/config/smartdns（prepare.sh 会编进 rootfs，首启即用）；
@@ -120,6 +120,174 @@ config server
 	option name '360_doh'
 	option type 'https'
 	option ip 'https://doh.360.cn/dns-query'
+	option enabled '1'
+
+# ==================== 国内传统上游（UDP 53，不加密，默认组）====================
+# 说明：不加密 DNS 国内直连最快、无 SNI/证书开销；与上面的加密上游同在默认组，
+#       SmartDNS 会按速度择优，可用作加密上游不可用时的兜底。
+# 114DNS
+config server
+	option name 'cn_udp_114_1'
+	option type 'udp'
+	option ip '114.114.114.114'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_114_2'
+	option type 'udp'
+	option ip '114.114.115.115'
+	option port '53'
+	option enabled '1'
+
+# 阿里 AliDNS（UDP）
+config server
+	option name 'cn_udp_ali_1'
+	option type 'udp'
+	option ip '223.5.5.5'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_ali_2'
+	option type 'udp'
+	option ip '223.6.6.6'
+	option port '53'
+	option enabled '1'
+
+# 百度 DNS
+config server
+	option name 'cn_udp_baidu'
+	option type 'udp'
+	option ip '180.76.76.76'
+	option port '53'
+	option enabled '1'
+
+# 腾讯 DNSPod（UDP）
+config server
+	option name 'cn_udp_dnspod_1'
+	option type 'udp'
+	option ip '119.29.29.29'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_dnspod_2'
+	option type 'udp'
+	option ip '182.254.116.116'
+	option port '53'
+	option enabled '1'
+
+# CNNIC SDNS
+config server
+	option name 'cn_udp_cnnic_1'
+	option type 'udp'
+	option ip '1.2.4.8'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_cnnic_2'
+	option type 'udp'
+	option ip '210.2.4.8'
+	option port '53'
+	option enabled '1'
+
+# OneDNS（微步在线，拦截版）
+config server
+	option name 'cn_udp_onedns_1'
+	option type 'udp'
+	option ip '117.50.11.11'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_onedns_2'
+	option type 'udp'
+	option ip '52.80.66.66'
+	option port '53'
+	option enabled '1'
+
+# OneDNS（纯净版）
+config server
+	option name 'cn_udp_onedns_pure_1'
+	option type 'udp'
+	option ip '117.50.10.10'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_onedns_pure_2'
+	option type 'udp'
+	option ip '52.80.52.52'
+	option port '53'
+	option enabled '1'
+
+# 360 DNS 派（电信/移动/联通）
+config server
+	option name 'cn_udp_360_1'
+	option type 'udp'
+	option ip '101.226.4.6'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_360_2'
+	option type 'udp'
+	option ip '218.30.118.6'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_360_3'
+	option type 'udp'
+	option ip '123.125.81.6'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_360_4'
+	option type 'udp'
+	option ip '140.207.198.6'
+	option port '53'
+	option enabled '1'
+
+# 字节跳动火山引擎 DNS
+config server
+	option name 'cn_udp_bytedance_1'
+	option type 'udp'
+	option ip '180.184.1.1'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_bytedance_2'
+	option type 'udp'
+	option ip '180.184.2.2'
+	option port '53'
+	option enabled '1'
+
+# 中科大 DNS
+config server
+	option name 'cn_udp_ustc_1'
+	option type 'udp'
+	option ip '202.141.162.123'
+	option port '53'
+	option enabled '1'
+
+config server
+	option name 'cn_udp_ustc_2'
+	option type 'udp'
+	option ip '202.38.93.153'
+	option port '53'
+	option enabled '1'
+
+# 清华大学 TUNA
+config server
+	option name 'cn_udp_tuna'
+	option type 'udp'
+	option ip '101.6.6.6'
+	option port '53'
 	option enabled '1'
 
 # ==================== 境外加密上游（从默认组排除，单独 oversea 组，需配合代理）====================
@@ -300,9 +468,11 @@ EOF
 
 # 校验：server 段数量、关键字段、enabled 仍为 0
 n=$(grep -c '^config server' "$OUT")
-[ "$n" -eq 28 ] || { echo "::error::SmartDNS server 段数量应为 28，实际 $n"; exit 1; }
+[ "$n" -eq 50 ] || { echo "::error::SmartDNS server 段数量应为 50，实际 $n"; exit 1; }
 q=$(grep -c "option type 'quic'" "$OUT")
 [ "$q" -eq 3 ] || { echo "::error::阿里 DoQ 应为 3 个，实际 $q"; exit 1; }
+u=$(grep -c "option type 'udp'" "$OUT")
+[ "$u" -eq 22 ] || { echo "::error::国内 UDP DNS 应为 22 个，实际 $u"; exit 1; }
 grep -q "option 'enabled' '0'" "$OUT" || { echo "::error::SmartDNS 主开关应保持 0"; exit 1; }
 grep -q "option exclude_default_group '1'" "$OUT" || { echo "::error::境外组排除标记缺失"; exit 1; }
-echo "SmartDNS 加密上游已预置：$n 个 server（国内 11 默认组含 3 个阿里 DoQ / 境外 17 oversea 组），主开关保持关闭"
+echo "SmartDNS 上游已预置：$n 个 server（国内加密 11 含 3 个阿里 DoQ / 国内 UDP 22 / 境外 17 oversea 组），主开关保持关闭"
