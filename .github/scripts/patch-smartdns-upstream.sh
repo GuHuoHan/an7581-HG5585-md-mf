@@ -33,366 +33,24 @@ cat > "$OUT" <<'EOF'
 config 'smartdns'
 	option 'enabled' '0'
 
-# ==================== 国内加密上游（默认组，直连稳定，防运营商劫持）====================
-# 阿里 DoT
-config server
-	option name 'ali_dot_1'
-	option type 'tls'
-	option ip '223.5.5.5'
-	option port '853'
-	option tls_host_verify 'dns.alidns.com'
-	option enabled '1'
-
-config server
-	option name 'ali_dot_2'
-	option type 'tls'
-	option ip '223.6.6.6'
-	option port '853'
-	option tls_host_verify 'dns.alidns.com'
-	option enabled '1'
-
-# 阿里 DoH
-config server
-	option name 'ali_doh'
-	option type 'https'
-	option ip 'https://dns.alidns.com/dns-query'
-	option enabled '1'
-
-# 阿里 DoQ（DNS over QUIC，UDP 853；国内仅阿里提供，腾讯/360 无）
-config server
-	option name 'ali_quic_1'
-	option type 'quic'
-	option ip '223.5.5.5'
-	option port '853'
-	option tls_host_verify 'dns.alidns.com'
-	option enabled '1'
-
-config server
-	option name 'ali_quic_2'
-	option type 'quic'
-	option ip '223.6.6.6'
-	option port '853'
-	option tls_host_verify 'dns.alidns.com'
-	option enabled '1'
-
-config server
-	option name 'ali_quic_domain'
-	option type 'quic'
-	option ip 'dns.alidns.com'
-	option port '853'
-	option tls_host_verify 'dns.alidns.com'
-	option enabled '1'
-
-# 腾讯 DNSPod DoT
-config server
-	option name 'dnspod_dot_1'
-	option type 'tls'
-	option ip '1.12.12.12'
-	option port '853'
-	option tls_host_verify 'dot.pub'
-	option enabled '1'
-
-config server
-	option name 'dnspod_dot_2'
-	option type 'tls'
-	option ip '120.53.53.53'
-	option port '853'
-	option tls_host_verify 'dot.pub'
-	option enabled '1'
-
-config server
-	option name 'dnspod_dot_3'
-	option type 'tls'
-	option ip '119.29.29.29'
-	option port '853'
-	option tls_host_verify 'dot.pub'
-	option enabled '1'
-
-# 腾讯 DNSPod DoH
-config server
-	option name 'dnspod_doh'
-	option type 'https'
-	option ip 'https://doh.pub/dns-query'
-	option enabled '1'
-
-# 360 DoH
+# ========== 加密上游（按名称排序：DoT / DoH / DoQ，境外组已排除默认组）==========
+# 360_doh
 config server
 	option name '360_doh'
 	option type 'https'
 	option ip 'https://doh.360.cn/dns-query'
 	option enabled '1'
 
-# ==================== 国内传统上游（UDP 53，不加密，默认组）====================
-# 说明：不加密 DNS 国内直连最快、无 SNI/证书开销；与上面的加密上游同在默认组，
-#       SmartDNS 会按速度择优，可用作加密上游不可用时的兜底。
-# 114DNS
+# adguard_doh
 config server
-	option name 'cn_udp_114_1'
-	option type 'udp'
-	option ip '114.114.114.114'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_114_2'
-	option type 'udp'
-	option ip '114.114.115.115'
-	option port '53'
-	option enabled '1'
-
-# 阿里 AliDNS（UDP）
-config server
-	option name 'cn_udp_ali_1'
-	option type 'udp'
-	option ip '223.5.5.5'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_ali_2'
-	option type 'udp'
-	option ip '223.6.6.6'
-	option port '53'
-	option enabled '1'
-
-# 百度 DNS
-config server
-	option name 'cn_udp_baidu'
-	option type 'udp'
-	option ip '180.76.76.76'
-	option port '53'
-	option enabled '1'
-
-# 腾讯 DNSPod（UDP）
-config server
-	option name 'cn_udp_dnspod_1'
-	option type 'udp'
-	option ip '119.29.29.29'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_dnspod_2'
-	option type 'udp'
-	option ip '182.254.116.116'
-	option port '53'
-	option enabled '1'
-
-# CNNIC SDNS
-config server
-	option name 'cn_udp_cnnic_1'
-	option type 'udp'
-	option ip '1.2.4.8'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_cnnic_2'
-	option type 'udp'
-	option ip '210.2.4.8'
-	option port '53'
-	option enabled '1'
-
-# OneDNS（微步在线，拦截版）
-config server
-	option name 'cn_udp_onedns_1'
-	option type 'udp'
-	option ip '117.50.11.11'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_onedns_2'
-	option type 'udp'
-	option ip '52.80.66.66'
-	option port '53'
-	option enabled '1'
-
-# OneDNS（纯净版）
-config server
-	option name 'cn_udp_onedns_pure_1'
-	option type 'udp'
-	option ip '117.50.10.10'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_onedns_pure_2'
-	option type 'udp'
-	option ip '52.80.52.52'
-	option port '53'
-	option enabled '1'
-
-# 360 DNS 派（电信/移动/联通）
-config server
-	option name 'cn_udp_360_1'
-	option type 'udp'
-	option ip '101.226.4.6'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_360_2'
-	option type 'udp'
-	option ip '218.30.118.6'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_360_3'
-	option type 'udp'
-	option ip '123.125.81.6'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_360_4'
-	option type 'udp'
-	option ip '140.207.198.6'
-	option port '53'
-	option enabled '1'
-
-# 字节跳动火山引擎 DNS
-config server
-	option name 'cn_udp_bytedance_1'
-	option type 'udp'
-	option ip '180.184.1.1'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_bytedance_2'
-	option type 'udp'
-	option ip '180.184.2.2'
-	option port '53'
-	option enabled '1'
-
-# 中科大 DNS
-config server
-	option name 'cn_udp_ustc_1'
-	option type 'udp'
-	option ip '202.141.162.123'
-	option port '53'
-	option enabled '1'
-
-config server
-	option name 'cn_udp_ustc_2'
-	option type 'udp'
-	option ip '202.38.93.153'
-	option port '53'
-	option enabled '1'
-
-# 清华大学 TUNA
-config server
-	option name 'cn_udp_tuna'
-	option type 'udp'
-	option ip '101.6.6.6'
-	option port '53'
-	option enabled '1'
-
-# ==================== 境外加密上游（从默认组排除，单独 oversea 组，需配合代理）====================
-# Cloudflare DoT
-config server
-	option name 'cf_dot_1'
-	option type 'tls'
-	option ip '1.1.1.1'
-	option port '853'
-	option tls_host_verify 'one.one.one.one'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-config server
-	option name 'cf_dot_2'
-	option type 'tls'
-	option ip '1.0.0.1'
-	option port '853'
-	option tls_host_verify 'one.one.one.one'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# Cloudflare 安全版 DoT
-config server
-	option name 'cf_sec_dot'
-	option type 'tls'
-	option ip '1.1.1.2'
-	option port '853'
-	option tls_host_verify 'security.cloudflare-dns.com'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# Cloudflare DoH
-config server
-	option name 'cf_doh'
+	option name 'adguard_doh'
 	option type 'https'
-	option ip 'https://cloudflare-dns.com/dns-query'
+	option ip 'https://dns.adguard.com/dns-query'
 	option server_group 'oversea'
 	option exclude_default_group '1'
 	option enabled '1'
 
-# Google DoT
-config server
-	option name 'google_dot_1'
-	option type 'tls'
-	option ip '8.8.8.8'
-	option port '853'
-	option tls_host_verify 'dns.google'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-config server
-	option name 'google_dot_2'
-	option type 'tls'
-	option ip '8.8.4.4'
-	option port '853'
-	option tls_host_verify 'dns.google'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# Google DoH
-config server
-	option name 'google_doh'
-	option type 'https'
-	option ip 'https://dns.google/dns-query'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# Quad9 DoT
-config server
-	option name 'quad9_dot_1'
-	option type 'tls'
-	option ip '9.9.9.9'
-	option port '853'
-	option tls_host_verify 'dns.quad9.net'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-config server
-	option name 'quad9_dot_2'
-	option type 'tls'
-	option ip '149.112.112.112'
-	option port '853'
-	option tls_host_verify 'dns.quad9.net'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# Quad9 DoH
-config server
-	option name 'quad9_doh'
-	option type 'https'
-	option ip 'https://dns.quad9.net/dns-query'
-	option server_group 'oversea'
-	option exclude_default_group '1'
-	option enabled '1'
-
-# AdGuard DoT
+# adguard_dot_1
 config server
 	option name 'adguard_dot_1'
 	option type 'tls'
@@ -403,6 +61,7 @@ config server
 	option exclude_default_group '1'
 	option enabled '1'
 
+# adguard_dot_2
 config server
 	option name 'adguard_dot_2'
 	option type 'tls'
@@ -413,7 +72,7 @@ config server
 	option exclude_default_group '1'
 	option enabled '1'
 
-# AdGuard 家庭版 DoT
+# adguard_family_dot
 config server
 	option name 'adguard_family_dot'
 	option type 'tls'
@@ -424,16 +83,146 @@ config server
 	option exclude_default_group '1'
 	option enabled '1'
 
-# AdGuard DoH
+# ali_doh
 config server
-	option name 'adguard_doh'
+	option name 'ali_doh'
 	option type 'https'
-	option ip 'https://dns.adguard.com/dns-query'
+	option ip 'https://dns.alidns.com/dns-query'
+	option enabled '1'
+
+# ali_dot_1
+config server
+	option name 'ali_dot_1'
+	option type 'tls'
+	option ip '223.5.5.5'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+# ali_dot_2
+config server
+	option name 'ali_dot_2'
+	option type 'tls'
+	option ip '223.6.6.6'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+# ali_quic_1
+config server
+	option name 'ali_quic_1'
+	option type 'quic'
+	option ip '223.5.5.5'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+# ali_quic_2
+config server
+	option name 'ali_quic_2'
+	option type 'quic'
+	option ip '223.6.6.6'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+# ali_quic_domain
+config server
+	option name 'ali_quic_domain'
+	option type 'quic'
+	option ip 'dns.alidns.com'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+# cf_doh
+config server
+	option name 'cf_doh'
+	option type 'https'
+	option ip 'https://cloudflare-dns.com/dns-query'
 	option server_group 'oversea'
 	option exclude_default_group '1'
 	option enabled '1'
 
-# DNS.SB DoT
+# cf_dot_1
+config server
+	option name 'cf_dot_1'
+	option type 'tls'
+	option ip '1.1.1.1'
+	option port '853'
+	option tls_host_verify 'one.one.one.one'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# cf_dot_2
+config server
+	option name 'cf_dot_2'
+	option type 'tls'
+	option ip '1.0.0.1'
+	option port '853'
+	option tls_host_verify 'one.one.one.one'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# cf_sec_dot
+config server
+	option name 'cf_sec_dot'
+	option type 'tls'
+	option ip '1.1.1.2'
+	option port '853'
+	option tls_host_verify 'security.cloudflare-dns.com'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# cleanbrowsing_dot
+config server
+	option name 'cleanbrowsing_dot'
+	option type 'tls'
+	option ip '185.228.168.9'
+	option port '853'
+	option tls_host_verify 'dns.cleanbrowsing.org'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# dnspod_doh
+config server
+	option name 'dnspod_doh'
+	option type 'https'
+	option ip 'https://doh.pub/dns-query'
+	option enabled '1'
+
+# dnspod_dot_1
+config server
+	option name 'dnspod_dot_1'
+	option type 'tls'
+	option ip '1.12.12.12'
+	option port '853'
+	option tls_host_verify 'dot.pub'
+	option enabled '1'
+
+# dnspod_dot_2
+config server
+	option name 'dnspod_dot_2'
+	option type 'tls'
+	option ip '120.53.53.53'
+	option port '853'
+	option tls_host_verify 'dot.pub'
+	option enabled '1'
+
+# dnspod_dot_3
+config server
+	option name 'dnspod_dot_3'
+	option type 'tls'
+	option ip '119.29.29.29'
+	option port '853'
+	option tls_host_verify 'dot.pub'
+	option enabled '1'
+
+# dnssb_dot_1
 config server
 	option name 'dnssb_dot_1'
 	option type 'tls'
@@ -444,6 +233,7 @@ config server
 	option exclude_default_group '1'
 	option enabled '1'
 
+# dnssb_dot_2
 config server
 	option name 'dnssb_dot_2'
 	option type 'tls'
@@ -454,15 +244,243 @@ config server
 	option exclude_default_group '1'
 	option enabled '1'
 
-# CleanBrowsing DoT
+# google_doh
 config server
-	option name 'cleanbrowsing_dot'
-	option type 'tls'
-	option ip '185.228.168.9'
-	option port '853'
-	option tls_host_verify 'dns.cleanbrowsing.org'
+	option name 'google_doh'
+	option type 'https'
+	option ip 'https://dns.google/dns-query'
 	option server_group 'oversea'
 	option exclude_default_group '1'
+	option enabled '1'
+
+# google_dot_1
+config server
+	option name 'google_dot_1'
+	option type 'tls'
+	option ip '8.8.8.8'
+	option port '853'
+	option tls_host_verify 'dns.google'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# google_dot_2
+config server
+	option name 'google_dot_2'
+	option type 'tls'
+	option ip '8.8.4.4'
+	option port '853'
+	option tls_host_verify 'dns.google'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# quad9_doh
+config server
+	option name 'quad9_doh'
+	option type 'https'
+	option ip 'https://dns.quad9.net/dns-query'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# quad9_dot_1
+config server
+	option name 'quad9_dot_1'
+	option type 'tls'
+	option ip '9.9.9.9'
+	option port '853'
+	option tls_host_verify 'dns.quad9.net'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# quad9_dot_2
+config server
+	option name 'quad9_dot_2'
+	option type 'tls'
+	option ip '149.112.112.112'
+	option port '853'
+	option tls_host_verify 'dns.quad9.net'
+	option server_group 'oversea'
+	option exclude_default_group '1'
+	option enabled '1'
+
+# ========== 国内非加密上游 UDP 53（按名称排序，置于末尾，默认组）==========
+# cn_udp_114_1
+config server
+	option name 'cn_udp_114_1'
+	option type 'udp'
+	option ip '114.114.114.114'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_114_2
+config server
+	option name 'cn_udp_114_2'
+	option type 'udp'
+	option ip '114.114.115.115'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_360_1
+config server
+	option name 'cn_udp_360_1'
+	option type 'udp'
+	option ip '101.226.4.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_360_2
+config server
+	option name 'cn_udp_360_2'
+	option type 'udp'
+	option ip '218.30.118.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_360_3
+config server
+	option name 'cn_udp_360_3'
+	option type 'udp'
+	option ip '123.125.81.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_360_4
+config server
+	option name 'cn_udp_360_4'
+	option type 'udp'
+	option ip '140.207.198.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_ali_1
+config server
+	option name 'cn_udp_ali_1'
+	option type 'udp'
+	option ip '223.5.5.5'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_ali_2
+config server
+	option name 'cn_udp_ali_2'
+	option type 'udp'
+	option ip '223.6.6.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_baidu
+config server
+	option name 'cn_udp_baidu'
+	option type 'udp'
+	option ip '180.76.76.76'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_bytedance_1
+config server
+	option name 'cn_udp_bytedance_1'
+	option type 'udp'
+	option ip '180.184.1.1'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_bytedance_2
+config server
+	option name 'cn_udp_bytedance_2'
+	option type 'udp'
+	option ip '180.184.2.2'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_cnnic_1
+config server
+	option name 'cn_udp_cnnic_1'
+	option type 'udp'
+	option ip '1.2.4.8'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_cnnic_2
+config server
+	option name 'cn_udp_cnnic_2'
+	option type 'udp'
+	option ip '210.2.4.8'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_dnspod_1
+config server
+	option name 'cn_udp_dnspod_1'
+	option type 'udp'
+	option ip '119.29.29.29'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_dnspod_2
+config server
+	option name 'cn_udp_dnspod_2'
+	option type 'udp'
+	option ip '182.254.116.116'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_onedns_1
+config server
+	option name 'cn_udp_onedns_1'
+	option type 'udp'
+	option ip '117.50.11.11'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_onedns_2
+config server
+	option name 'cn_udp_onedns_2'
+	option type 'udp'
+	option ip '52.80.66.66'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_onedns_pure_1
+config server
+	option name 'cn_udp_onedns_pure_1'
+	option type 'udp'
+	option ip '117.50.10.10'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_onedns_pure_2
+config server
+	option name 'cn_udp_onedns_pure_2'
+	option type 'udp'
+	option ip '52.80.52.52'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_tuna
+config server
+	option name 'cn_udp_tuna'
+	option type 'udp'
+	option ip '101.6.6.6'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_ustc_1
+config server
+	option name 'cn_udp_ustc_1'
+	option type 'udp'
+	option ip '202.141.162.123'
+	option port '53'
+	option enabled '1'
+
+# cn_udp_ustc_2
+config server
+	option name 'cn_udp_ustc_2'
+	option type 'udp'
+	option ip '202.38.93.153'
+	option port '53'
 	option enabled '1'
 EOF
 
