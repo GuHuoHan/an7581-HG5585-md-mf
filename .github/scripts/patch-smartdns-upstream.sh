@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 给 SmartDNS 预置大量加密上游 DNS 服务器（DoT + DoH）。
+# 给 SmartDNS 预置大量加密上游 DNS 服务器（DoT + DoH + DoQ）。
 # 说明：
 #   - 包默认 /etc/config/smartdns 只有 `config smartdns` enabled=0，无任何上游；
 #   - 本脚本写入 files/etc/config/smartdns（prepare.sh 会编进 rootfs，首启即用）；
@@ -10,7 +10,10 @@
 # 字段格式依据 smartdns 48.5 的 init 脚本 load_server()：
 #   type=tls -> server-tls；ip:port；tls_host_verify=SNI；
 #   type=https -> server-https；ip 可为完整 URL（含 :// 时为 URI 模式，忽略 port）；
+#   type=quic -> server-quic（DoQ，UDP 853）；ip + port + tls_host_verify=SNI；
 #   exclude_default_group -> -exclude-default-group；server_group -> -group。
+# 注：国内目前仅阿里云提供 DoQ（quic://dns.alidns.com:853 / 223.5.5.5 / 223.6.6.6），
+#     腾讯 DNSPod、360 均无 DoQ；DoQ 受部分运营商 UDP 限制，作为可选补充留在默认组。
 # 必须排在 prepare.sh 之后、build.sh 之前。幂等（已含 oversea 组则跳过）。
 set -euo pipefail
 
@@ -53,6 +56,31 @@ config server
 	option name 'ali_doh'
 	option type 'https'
 	option ip 'https://dns.alidns.com/dns-query'
+	option enabled '1'
+
+# 阿里 DoQ（DNS over QUIC，UDP 853；国内仅阿里提供，腾讯/360 无）
+config server
+	option name 'ali_quic_1'
+	option type 'quic'
+	option ip '223.5.5.5'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+config server
+	option name 'ali_quic_2'
+	option type 'quic'
+	option ip '223.6.6.6'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
+	option enabled '1'
+
+config server
+	option name 'ali_quic_domain'
+	option type 'quic'
+	option ip 'dns.alidns.com'
+	option port '853'
+	option tls_host_verify 'dns.alidns.com'
 	option enabled '1'
 
 # 腾讯 DNSPod DoT
@@ -272,7 +300,9 @@ EOF
 
 # 校验：server 段数量、关键字段、enabled 仍为 0
 n=$(grep -c '^config server' "$OUT")
-[ "$n" -eq 25 ] || { echo "::error::SmartDNS server 段数量应为 25，实际 $n"; exit 1; }
+[ "$n" -eq 28 ] || { echo "::error::SmartDNS server 段数量应为 28，实际 $n"; exit 1; }
+q=$(grep -c "option type 'quic'" "$OUT")
+[ "$q" -eq 3 ] || { echo "::error::阿里 DoQ 应为 3 个，实际 $q"; exit 1; }
 grep -q "option 'enabled' '0'" "$OUT" || { echo "::error::SmartDNS 主开关应保持 0"; exit 1; }
 grep -q "option exclude_default_group '1'" "$OUT" || { echo "::error::境外组排除标记缺失"; exit 1; }
-echo "SmartDNS 加密上游已预置：$n 个 server（国内 8 默认组 / 境外 17 oversea 组），主开关保持关闭"
+echo "SmartDNS 加密上游已预置：$n 个 server（国内 11 默认组含 3 个阿里 DoQ / 境外 17 oversea 组），主开关保持关闭"
