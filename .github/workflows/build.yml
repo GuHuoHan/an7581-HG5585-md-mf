@@ -121,6 +121,10 @@ jobs:
       - name: UPnP 默认开启
         run: bash .github/scripts/patch-upnp-enable.sh
 
+      # 预置 SmartDNS 加密上游（国内默认组 + 境外 oversea 排除组），主开关保持关闭，须在 prepare 之后执行
+      - name: 预置 SmartDNS 加密上游
+        run: bash .github/scripts/patch-smartdns-upstream.sh
+
       - name: 下载并编译
         run: bash scripts/build.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
