@@ -117,10 +117,6 @@ jobs:
       - name: 准备源码 / feeds / 定制 / 配置
         run: bash scripts/prepare.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
-      # 修复 wechatpush 与新版 tools/firewall 的 hosts API 不兼容（页面 TypeError），须在 feeds 安装后、编译前执行
-      - name: 修复微信推送主机提示 API
-        run: bash .github/scripts/patch-wechatpush-hosts.sh
-
       - name: 下载并编译
         run: bash scripts/build.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
 
