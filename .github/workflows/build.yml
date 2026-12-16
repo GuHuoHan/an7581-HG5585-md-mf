@@ -125,9 +125,9 @@ jobs:
       - name: 预置 SmartDNS 加密上游
         run: bash .github/scripts/patch-smartdns-upstream.sh
 
-      # 预置 KSMBD 账号与共享：注入 uci-defaults，首启用设备自身 ksmbd.adduser 生成密码，绕开 LuCI 首次设密码不生效的坑
-      - name: 预置 KSMBD 账号与共享
-        run: bash .github/scripts/patch-ksmbd-account.sh
+      # 修复 LuCI KSMBD 首次设置密码不生效：弹窗保存后立即同步密码到 ksmbdpwd.db（不预置任何账号密码）
+      - name: 修复 KSMBD 首次设密码不生效
+        run: bash .github/scripts/patch-ksmbd-luci-password.sh
 
       - name: 下载并编译
         run: bash scripts/build.sh "${{ matrix.model }}" "${{ matrix.profile }}" "${{ matrix.subtarget }}"
