@@ -4,6 +4,7 @@
 #   - 包默认 /etc/config/smartdns 只有 `config smartdns` enabled=0，无任何上游；
 #   - 本脚本写入 files/etc/config/smartdns（prepare.sh 会编进 rootfs，首启即用）；
 #   - 按用户要求：只预置服务器，enabled 保持默认 0，不自动开启（由用户在界面开启）；
+#   - 全局模式：speed_check_mode=ping,tcp:443,tcp:80（测速）、response_mode=fastest-ip（返回最快 IP）；
 #   - 国内加密上游（阿里/腾讯/360）留在默认组，快速且防劫持；
 #   - 境外加密上游设 exclude_default_group=1 从默认组排除，单独归 group 'oversea'，
 #     需配合代理/分组规则使用，避免国内直连不通拖慢解析。
@@ -32,6 +33,8 @@ cat > "$OUT" <<'EOF'
 
 config 'smartdns'
 	option 'enabled' '0'
+	option 'speed_check_mode' 'ping,tcp:443,tcp:80'
+	option 'response_mode' 'fastest-ip'
 
 # ========== 加密上游（按名称排序：DoT / DoH / DoQ，境外组已排除默认组）==========
 # 360_doh
@@ -492,5 +495,7 @@ q=$(grep -c "option type 'quic'" "$OUT")
 u=$(grep -c "option type 'udp'" "$OUT")
 [ "$u" -eq 22 ] || { echo "::error::国内 UDP DNS 应为 22 个，实际 $u"; exit 1; }
 grep -q "option 'enabled' '0'" "$OUT" || { echo "::error::SmartDNS 主开关应保持 0"; exit 1; }
+grep -q "option 'speed_check_mode' 'ping,tcp:443,tcp:80'" "$OUT" || { echo "::error::测速模式缺失或错误"; exit 1; }
+grep -q "option 'response_mode' 'fastest-ip'" "$OUT" || { echo "::error::响应模式缺失或错误"; exit 1; }
 grep -q "option exclude_default_group '1'" "$OUT" || { echo "::error::境外组排除标记缺失"; exit 1; }
-echo "SmartDNS 上游已预置：$n 个 server（国内加密 11 含 3 个阿里 DoQ / 国内 UDP 22 / 境外 17 oversea 组），主开关保持关闭"
+echo "SmartDNS 上游已预置：$n 个 server（国内加密 11 含 3 个阿里 DoQ / 国内 UDP 22 / 境外 17 oversea 组），测速 ping,tcp:443,tcp:80 / 响应 fastest-ip，主开关保持关闭"
