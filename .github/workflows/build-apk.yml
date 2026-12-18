@@ -15,7 +15,7 @@ jobs:
   build-apk:
     name: ONU/PON apk (an7581)
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 360
     env:
       FORCE_UNSAFE_CONFIGURE: "1"
     steps:
@@ -100,9 +100,14 @@ jobs:
         working-directory: ponwrt
         run: |
           set -o pipefail
-          # 先备好交叉工具链（ccache 命中时很快）；失败也不致命，package compile 会自理
-          make -j"$(nproc)" toolchain/install 2>&1 | tee ../apk-build.log || \
-            echo "::warning::toolchain/install 返回非零，继续由 package compile 自行构建"
+          # 交叉工具链是编包前提；单独编包时 make 不会自动建全套工具链，需显式构建。
+          # 首次较慢，ccache 命中后很快。日志全量写文件便于诊断。
+          make -j"$(nproc)" toolchain/install > ../apk-build.log 2>&1 || {
+            echo "::error::toolchain/install 失败，末尾日志："
+            tail -n 80 ../apk-build.log
+            exit 1
+          }
+          echo "toolchain/install 完成"
 
           # 动态定位各包 target，避免 feed 目录名变动导致写死路径失效
           PKGS="airoha-pon-daemons airoha-ponctl airoha-pon-debug luci-app-onu luci-app-pon-status"
@@ -116,7 +121,15 @@ jobs:
             TARGETS="$TARGETS ${d}/compile"
           done
           echo "编译目标: $TARGETS"
-          make -j"$(nproc)" $TARGETS 2>&1 | tee -a ../apk-build.log
+          if make -j"$(nproc)" $TARGETS >> ../apk-build.log 2>&1; then
+            echo "5 个包编译完成"
+          else
+            echo "::error::包编译失败，末尾日志："
+            tail -n 120 ../apk-build.log
+            exit 1
+          fi
+          # 进度摘要（日志全文由单独步骤上传，便于事后诊断）
+          grep -aE 'Registering|toolchain/install 完成' ../apk-build.log | tail -n 5 || true
 
       - name: 收集 apk 产物
         run: |
@@ -141,7 +154,8 @@ jobs:
           ls -lh "$OUT"
 
       - name: 保存 ccache
-        if: success()
+        # 失败/超时也保存已编译的工具链，避免下次从零再来
+        if: always()
         uses: actions/cache/save@v4
         with:
           path: cache/ccache
