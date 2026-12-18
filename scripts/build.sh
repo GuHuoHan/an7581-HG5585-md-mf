@@ -83,3 +83,24 @@ find "$OUT" -maxdepth 1 -type f \
   ! -name "${FWNAME}.itb" ! -name "${FWNAME}-BUILD-INFO.txt" -delete
 ls -lh "$OUT"
 endg
+
+group "收集 ONU/PON apk 安装包"
+# 这些 apk 已随固件一起编出（见 seed.config 的 =y），只是原流程只收了 .itb。
+# 放到独立目录，避免被上面的清理规则删掉；由单独 artifact / Release 发布。
+APK_OUT="$REPO/output/apk-${SUBTARGET}"
+mkdir -p "$APK_OUT"
+find "$SRC/bin/packages" -type f \( \
+    -name 'airoha-pond*.apk' -o \
+    -name 'airoha-ponctl*.apk' -o \
+    -name 'airoha-pon-debug*.apk' -o \
+    -name 'luci-app-onu*.apk' -o \
+    -name 'luci-app-pon-status*.apk' -o \
+    -name 'luci-i18n-onu-*.apk' -o \
+    -name 'luci-i18n-pon-status-*.apk' \
+  \) -exec cp -v {} "$APK_OUT/" \;
+if [ -z "$(ls -A "$APK_OUT")" ]; then
+  echo "::warning::未找到 ONU/PON apk（该 subtarget 可能未编出），跳过"
+else
+  ls -lh "$APK_OUT"
+fi
+endg
