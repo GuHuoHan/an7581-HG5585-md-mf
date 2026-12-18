@@ -148,6 +148,15 @@ jobs:
           if-no-files-found: error
           retention-days: 90
 
+      # ONU/PON apk 与固件同批编出，单独 artifact 收集，供独立 Release 发布
+      - name: 上传 ONU/PON apk
+        uses: actions/upload-artifact@v4
+        with:
+          name: onu-apk-${{ matrix.subtarget }}
+          path: output/apk-${{ matrix.subtarget }}/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: 上传完整编译日志
         if: always()
         uses: actions/upload-artifact@v4
@@ -201,3 +210,35 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "正式版 md/mf $(date +%Y%m%d-%H%M)" \
             --notes "机型：xg-040g-md（AN7581）/ xg-040g-mf（AN7583）；代理：OpenClash + PassWall2（Xray 单核心 + nftables 透明代理）；组网：Tailscale + EasyTier；去广告：AdBlock-Fast + SmartDNS；PON/ONU + NPU 加速 + 调优（BBR/RPS）+ htop；网络共享：Samba4 + MiniDLNA + USB 3.0 存储 + 硬盘休眠 + USB 打印机(p910nd)；已剔除 AdGuard Home、udpxy、QModem/4G模组；固件批次 B26。" || true
+
+  # ONU/PON apk 单独发布到固定 tag，方便单独下载/留档，不混进固件 Release
+  publish-apk:
+    name: 发布 ONU/PON apk
+    needs: build
+    if: ${{ needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 下载两个 subtarget 的 apk
+        uses: actions/download-artifact@v4
+        with:
+          pattern: onu-apk-*
+          path: apkdist
+          merge-multiple: true
+
+      - name: 列出 apk
+        run: find apkdist -type f -printf '%s  %p\n' | sort -k2
+
+      - name: 发布到固定 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          [ -n "$(find apkdist -name '*.apk' -print -quit)" ] || {
+            echo "::error::没有可发布的 apk"; exit 1;
+          }
+          TAG="onu-apk-latest"
+          gh release delete "$TAG" -y --cleanup-tag --repo "$GITHUB_REPOSITORY" 2>/dev/null || true
+          gh release create "$TAG" $(find apkdist -name '*.apk' -type f | sort) \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "ONU/PON 安装包 apk（与固件同批编译）" \
+            --notes "与正式版固件同一套 SDK / 同一批编译产出，ABI 一致。包含 airoha-pond / airoha-ponctl / airoha-pon-debug / luci-app-onu / luci-app-pon-status 及中文包；an7581 与 an7583 两个子目标各一份，按目录区分。"
