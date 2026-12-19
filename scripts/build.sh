@@ -84,22 +84,67 @@ find "$OUT" -maxdepth 1 -type f \
 ls -lh "$OUT"
 endg
 
+group "临时改 =m 单独编出 ONU/PON apk"
+# 主固件里这几个包是 =y（直接进镜像），OpenWrt 不会为 =y 的包产出独立 apk，
+# 所以原流程只收 .itb 时 apk 目录必然是空的。
+# 固件产物已在上面落盘并重命名；此时临时把 PON/ONU 包改成 =m，让它们产出可单独
+# 安装的 apk。内核 tree / 工具链 / 依赖都在刚才的主编译中已就绪，不会再触发
+# “单独编译内核 tree 未准备”的失败。apk 与固件同源码、同工具链，ABI 一致。
+cp -f .config .config.fw.bak
+APK_KEYS="
+CONFIG_PACKAGE_airoha-pond
+CONFIG_PACKAGE_airoha-ponctl
+CONFIG_PACKAGE_airoha-pon-debug
+CONFIG_PACKAGE_airoha-pon-daemons
+CONFIG_PACKAGE_luci-app-onu
+CONFIG_PACKAGE_luci-app-pon-status
+"
+for k in $APK_KEYS; do
+  sed -i "s/^${k}=y$/${k}=m/" .config
+done
+# 让 kconfig 接受 =m，并自动补齐被它拉入的依赖（kmod 等）。
+# 这一步即使失败也只告警、跳过 apk，绝不让已编好的固件跟着失败。
+APK_OK=1
+if ! make defconfig > "$REPO/apk-defconfig-${SUBTARGET}.log" 2>&1; then
+  echo "::warning::apk 用 defconfig 失败，跳过 apk 编译（不影响固件发布）"
+  tail -n 40 "$REPO/apk-defconfig-${SUBTARGET}.log" || true
+  APK_OK=0
+fi
+if [ "$APK_OK" -eq 1 ]; then
+  # 只编 package（内核已就绪），把 =m 的包产出为 apk。
+  # 个别包单独编译失败不阻塞：下面按实际产物收集，缺哪些会在日志里告警。
+  set +e
+  make -j"$(nproc)" package/compile > "$REPO/apk-build-${SUBTARGET}.log" 2>&1
+  APK_RC=$?
+  set -e
+  tail -n 25 "$REPO/apk-build-${SUBTARGET}.log"
+  if [ "$APK_RC" -ne 0 ]; then
+    echo "::warning::单独编 apk 存在失败（rc=$APK_RC），按实际产物收集"
+    grep -nE "Error [0-9]|error:|failed to build" "$REPO/apk-build-${SUBTARGET}.log" | tail -n 20 || true
+  fi
+fi
+# 恢复固件配置，保持工作区整洁（编译已结束，不影响已产出的固件和 apk）
+cp -f .config.fw.bak .config
+rm -f .config.fw.bak
+endg
+
 group "收集 ONU/PON apk 安装包"
-# 这些 apk 已随固件一起编出（见 seed.config 的 =y），只是原流程只收了 .itb。
-# 放到独立目录，避免被上面的清理规则删掉；由单独 artifact / Release 发布。
+# apk 由上面的 =m 单独编译产出，落到 bin/packages/<arch>/<feed>/。
+# 放到独立目录，避免被前面的固件清理规则删掉；由单独 artifact / Release 发布。
 APK_OUT="$REPO/output/apk-${SUBTARGET}"
 mkdir -p "$APK_OUT"
 find "$SRC/bin/packages" -type f \( \
     -name 'airoha-pond*.apk' -o \
     -name 'airoha-ponctl*.apk' -o \
     -name 'airoha-pon-debug*.apk' -o \
+    -name 'airoha-pon-daemons*.apk' -o \
     -name 'luci-app-onu*.apk' -o \
     -name 'luci-app-pon-status*.apk' -o \
     -name 'luci-i18n-onu-*.apk' -o \
     -name 'luci-i18n-pon-status-*.apk' \
   \) -exec cp -v {} "$APK_OUT/" \;
 if [ -z "$(ls -A "$APK_OUT")" ]; then
-  echo "::warning::未找到 ONU/PON apk（该 subtarget 可能未编出），跳过"
+  echo "::warning::仍未找到 ONU/PON apk，请检查 apk-build-${SUBTARGET}.log"
 else
   ls -lh "$APK_OUT"
 fi
