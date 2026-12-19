@@ -162,7 +162,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: log-${{ matrix.model }}
-          path: build-${{ matrix.model }}.log
+          path: |
+            build-${{ matrix.model }}.log
+            apk-build-${{ matrix.subtarget }}.log
+            apk-defconfig-${{ matrix.subtarget }}.log
           if-no-files-found: ignore
           retention-days: 30
 
